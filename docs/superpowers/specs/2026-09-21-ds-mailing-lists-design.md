@@ -175,8 +175,11 @@ For each target:
 - **Never type into a field, never open a dropdown, never click `Update User`,
   never touch `Delete User`.**
 
-Expected cost: about four minutes for 78 users on a first run, one to two
-minutes afterwards once every `user_id` is cached.
+Expected cost, revised against measurement (see Risk 3): roughly eight to ten
+minutes for a first crawl of 76 members, because each one needs a list load, a
+re-applied page size and up to two page advances before their Edit button can
+be clicked. Every later crawl is direct navigation only -- two to three
+minutes -- and a single new hire costs one list walk rather than 76.
 
 Cancelling saves what has been read so far. A partial crawl that discards its
 results wastes four minutes and teaches the operator not to cancel.
@@ -320,8 +323,30 @@ fixture, and correct behaviour when no WTR roster exists.
    the form field, reads a `button span`, and tests for the grey placeholder
    class. Proven as of August 2026 and fragile to a portal redesign. It reports
    a member as unread rather than writing a wrong value.
-3. **The first department crawl is slow** and must learn each `user_id` the
-   expensive way before direct navigation pays off.
+3. ~~**The first department crawl is slow**~~ **CONFIRMED and worse than
+   estimated, 2026-09-21, by `scripts/verify_user_ids.py` and
+   `scripts/verify_back_navigation.py`.** Two measurements:
+
+   - **The user list exposes no id at all.** Every row's edit control is a
+     `button[title="Edit User"]`: 100 buttons, **0 anchors, 0 hrefs**. Nothing
+     in the DOM carries `/admin/users/{id}/edit`. The id exists only in the URL
+     reached *after* clicking. The original plan harvested ids from anchor
+     hrefs in one sweep; that would have found nothing and reported all 76
+     members unread.
+   - **Going back from an edit page resets the list to its default 10 rows.**
+     Page size and position are not preserved, so each member of the expensive
+     path costs a fresh list load, a re-applied page size, and up to two page
+     advances before their Edit button can be clicked.
+
+   Consequence, now designed for rather than discovered late: the crawl runs in
+   **two phases**. Phase 1 navigates directly for every member whose `user_id`
+   is already stored. Phase 2 walks the list for the rest, capturing the
+   department **and** the id in the same visit, so the expensive path is paid
+   once per person for the life of the roster. A first crawl of 76 members is
+   roughly 8–10 minutes; every later crawl is direct navigation only, and a
+   single new hire costs one list walk rather than 76.
+
+   `DEPARTMENT_JS` itself is confirmed working against a live edit page.
 
 ## 14. Out of scope for 1.0.0
 
