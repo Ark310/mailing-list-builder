@@ -175,8 +175,11 @@ For each target:
 - **Never type into a field, never open a dropdown, never click `Update User`,
   never touch `Delete User`.**
 
-Expected cost: about four minutes for 78 users on a first run, one to two
-minutes afterwards once every `user_id` is cached.
+Expected cost, revised against measurement (see Risk 3): roughly eight to ten
+minutes for a first crawl of 76 members, because each one needs a list load, a
+re-applied page size and up to two page advances before their Edit button can
+be clicked. Every later crawl is direct navigation only -- two to three
+minutes -- and a single new hire costs one list walk rather than 76.
 
 Cancelling saves what has been read so far. A partial crawl that discards its
 results wastes four minutes and teaches the operator not to cancel.
@@ -304,19 +307,46 @@ fixture, and correct behaviour when no WTR roster exists.
 
 ## 13. Risks
 
-1. **The Email column is documented but its contents are unverified.** The
-   fourteen-column header including `Email` is recorded in the sibling project's
-   own module docstring, but that project discarded the value, so no one has
-   seen actual data in it. The entire app rests on this column.
-   **Mitigation: task 1 of implementation is a read-only live check of a single
-   page, before any GUI work.** If the column is empty, implementation stops and
-   the finding is brought back rather than a fallback being invented.
+1. ~~**The Email column is documented but its contents are unverified.**~~
+   **CLOSED 2026-09-21 by `scripts/verify_email_column.py`, run live.** The
+   fourteen-column header is confirmed exactly as documented. Of 76 active
+   Contoso users: **68 carry a real address, 8 carry the literal string `-`,
+   and 0 are empty.**
+
+   The `-` is the finding. A truthiness check treats it as an address, so eight
+   people would have had a dash pasted into a `To:` field as though it were
+   them. **An Email cell without an `@` is therefore normalised to blank at the
+   parser boundary and reported as a `placeholder_email` issue** — see §12's
+   parser tests. The address export already skips blanks and counts them, so
+   those eight surface in the selection count rather than corrupting a paste.
 2. **The department extractor is a DOM heuristic** — it locates a label, walks to
    the form field, reads a `button span`, and tests for the grey placeholder
    class. Proven as of August 2026 and fragile to a portal redesign. It reports
    a member as unread rather than writing a wrong value.
-3. **The first department crawl is slow** and must learn each `user_id` the
-   expensive way before direct navigation pays off.
+3. ~~**The first department crawl is slow**~~ **CONFIRMED and worse than
+   estimated, 2026-09-21, by `scripts/verify_user_ids.py` and
+   `scripts/verify_back_navigation.py`.** Two measurements:
+
+   - **The user list exposes no id at all.** Every row's edit control is a
+     `button[title="Edit User"]`: 100 buttons, **0 anchors, 0 hrefs**. Nothing
+     in the DOM carries `/admin/users/{id}/edit`. The id exists only in the URL
+     reached *after* clicking. The original plan harvested ids from anchor
+     hrefs in one sweep; that would have found nothing and reported all 76
+     members unread.
+   - **Going back from an edit page resets the list to its default 10 rows.**
+     Page size and position are not preserved, so each member of the expensive
+     path costs a fresh list load, a re-applied page size, and up to two page
+     advances before their Edit button can be clicked.
+
+   Consequence, now designed for rather than discovered late: the crawl runs in
+   **two phases**. Phase 1 navigates directly for every member whose `user_id`
+   is already stored. Phase 2 walks the list for the rest, capturing the
+   department **and** the id in the same visit, so the expensive path is paid
+   once per person for the life of the roster. A first crawl of 76 members is
+   roughly 8–10 minutes; every later crawl is direct navigation only, and a
+   single new hire costs one list walk rather than 76.
+
+   `DEPARTMENT_JS` itself is confirmed working against a live edit page.
 
 ## 14. Out of scope for 1.0.0
 

@@ -1427,7 +1427,7 @@ outright -- that belongs in the keyring."
 
 **Interfaces:**
 - Consumes: `read_all_rows`, `USERS_PAGER`, `header_index`, `cell` from Task 1; `ScannedUser` from Task 5; `ScanIssue` from Task 2.
-- Produces: `parse_user_rows(rows, headers) -> tuple[list[ScannedUser], list[ScanIssue]]`; `fetch_users(browser) -> tuple[list[ScannedUser], list[ScanIssue]]`; `USERS_PATH = "/admin/users"`; `CONTOSO = "Contoso"`.
+- Produces: `normalise_email(raw) -> tuple[str, str]`; `parse_user_rows(rows, headers) -> tuple[list[ScannedUser], list[ScanIssue]]`; `fetch_users(browser) -> tuple[list[ScannedUser], list[ScanIssue]]`; `USERS_PATH = "/admin/users"`; `CONTOSO = "Contoso"`.
 
 - [ ] **Step 1: Write the failing test**
 
@@ -1493,6 +1493,22 @@ def test_a_blank_email_is_kept_and_reported():
     assert users[0].email == ""
     assert issues[0].kind == "blank_email"
     assert issues[0].subject == "a.person"
+
+
+def test_a_dash_placeholder_is_normalised_to_blank():
+    """MEASURED on the live portal 2026-09-21: 8 of 76 active Contoso users
+    carry the literal string "-" in the Email column. Truthiness counts that
+    as an address, and those eight would have had a dash pasted into a To:
+    field as though it were them."""
+    users, issues = parse_user_rows([row(email="-")], HEADERS)
+    assert users[0].email == ""
+    assert issues[0].kind == "placeholder_email"
+
+
+def test_anything_without_an_at_sign_is_not_an_address():
+    for junk in ("-", "n/a", "none", "  -  "):
+        users, _ = parse_user_rows([row(email=junk)], HEADERS)
+        assert users[0].email == "", junk
 
 
 def test_columns_are_read_by_name_not_position():
@@ -1567,6 +1583,21 @@ USERS_PATH = "/admin/users"
 CONTOSO = "Contoso"
 
 
+def normalise_email(raw: str) -> tuple[str, str]:
+    """Return (address, placeholder). An address must contain an "@".
+
+    MEASURED on the live portal: 8 of 76 active Contoso users carry the
+    literal string "-" here. A truthiness check calls that an address, and
+    those eight would have a dash pasted into a To: field as though it were
+    them. Anything without an "@" is not an address; it is returned as the
+    placeholder instead, so the caller can say what the portal actually holds.
+    """
+    value = (raw or "").strip()
+    if not value:
+        return "", ""
+    return (value, "") if "@" in value else ("", value)
+
+
 def parse_user_rows(rows: Sequence[Sequence[str]], headers: Sequence[str]
                     ) -> tuple[list[ScannedUser], list[ScanIssue]]:
     """Return the Active Contoso users. Everyone else is dropped."""
@@ -1591,8 +1622,13 @@ def parse_user_rows(rows: Sequence[Sequence[str]], headers: Sequence[str]
                 "blank_username", "user row",
                 "a Contoso row had a blank Username; skipped"))
             continue
-        email = cell(row, index, "Email")
-        if not email and "Email" in index:
+        email, placeholder = normalise_email(cell(row, index, "Email"))
+        if placeholder:
+            issues.append(ScanIssue(
+                "placeholder_email", username,
+                f"the portal holds {placeholder!r} instead of an address; "
+                f"excluded from address exports"))
+        elif not email and "Email" in index:
             issues.append(ScanIssue(
                 "blank_email", username,
                 "no address on the portal; excluded from address exports"))
@@ -1619,7 +1655,7 @@ def fetch_users(browser: PortalBrowser) -> tuple[list[ScannedUser], list[ScanIss
 - [ ] **Step 4: Run it and watch it pass**
 
 Run: `python -m pytest tests/test_portal_users.py -v`
-Expected: PASS, 10 passed.
+Expected: PASS, 12 passed.
 
 - [ ] **Step 5: Commit**
 
