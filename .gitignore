@@ -1,0 +1,22 @@
+# Never commit scraped people data or exports
+*.csv
+contoso_users.json
+mailing_roster.json
+mailing_lists.json
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Build artefacts
+build/
+dist/
+*.spec.bak
+
+# Playwright / editor noise
+.playwright-mcp/
+.vscode/
+desktop.ini
