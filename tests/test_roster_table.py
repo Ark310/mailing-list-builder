@@ -105,3 +105,17 @@ def test_a_member_without_an_address_says_so_in_its_tooltip(app):
     model.set_roster([m("no.mail", "No Mail", "SQA", email="")])
     tip = model.data(model.index(0, 0), Qt.ItemDataRole.ToolTipRole)
     assert "No address" in tip
+
+
+def test_checked_members_come_back_in_display_name_order(app):
+    """Exports must not change order because the operator clicked a header."""
+    from PySide6.QtCore import Qt
+
+    model = RosterTableModel()
+    model.set_roster(ROSTER)                    # insertion order: b.dev first
+    model.set_checked(["b.dev", "a.sqa", "c.sqa"])
+    assert [x.display_name for x in model.checked_members()] == [
+        "Aisha Sqa", "Bilal Dev", "Chen Sqa"]
+    model.sort(2, Qt.SortOrder.DescendingOrder)  # sort the VIEW by email desc
+    assert [x.display_name for x in model.checked_members()] == [
+        "Aisha Sqa", "Bilal Dev", "Chen Sqa"]

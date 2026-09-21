@@ -78,8 +78,15 @@ class RosterTableModel(QAbstractTableModel):
         self.selection_changed.emit()
 
     def checked_members(self) -> list[Member]:
-        """Every checked member, visible or not, in roster order."""
-        return [m for m in self._roster if m.username in self._checked]
+        """Every checked member, visible or not, in display-name order.
+
+        Sorted with the same key as core.filtering.resolve, deliberately, and
+        NOT in whatever order the table is currently sorted by. An export is
+        a thing the operator pastes and re-reads later; it should not come out
+        differently because they happened to click the Email header first.
+        """
+        return sorted((m for m in self._roster if m.username in self._checked),
+                      key=lambda m: (m.display_name.casefold(), m.username))
 
     def checked_usernames(self) -> list[str]:
         return [m.username for m in self.checked_members()]
