@@ -304,13 +304,18 @@ fixture, and correct behaviour when no WTR roster exists.
 
 ## 13. Risks
 
-1. **The Email column is documented but its contents are unverified.** The
-   fourteen-column header including `Email` is recorded in the sibling project's
-   own module docstring, but that project discarded the value, so no one has
-   seen actual data in it. The entire app rests on this column.
-   **Mitigation: task 1 of implementation is a read-only live check of a single
-   page, before any GUI work.** If the column is empty, implementation stops and
-   the finding is brought back rather than a fallback being invented.
+1. ~~**The Email column is documented but its contents are unverified.**~~
+   **CLOSED 2026-09-21 by `scripts/verify_email_column.py`, run live.** The
+   fourteen-column header is confirmed exactly as documented. Of 76 active
+   Contoso users: **68 carry a real address, 8 carry the literal string `-`,
+   and 0 are empty.**
+
+   The `-` is the finding. A truthiness check treats it as an address, so eight
+   people would have had a dash pasted into a `To:` field as though it were
+   them. **An Email cell without an `@` is therefore normalised to blank at the
+   parser boundary and reported as a `placeholder_email` issue** — see §12's
+   parser tests. The address export already skips blanks and counts them, so
+   those eight surface in the selection count rather than corrupting a paste.
 2. **The department extractor is a DOM heuristic** — it locates a label, walks to
    the form field, reads a `button span`, and tests for the grey placeholder
    class. Proven as of August 2026 and fragile to a portal redesign. It reports
