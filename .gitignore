@@ -20,3 +20,14 @@ dist/
 .playwright-mcp/
 .vscode/
 desktop.ini
+
+# Local config, secrets, logs
+.env
+.env.*
+*.log
+*.xlsx
+output/
+.claude/
+.superpowers/
+settings.local.json
+env/
