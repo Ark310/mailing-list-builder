@@ -10,6 +10,10 @@
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Built with Claude Code](https://img.shields.io/badge/Built%20with-Claude%20Code-d97757?logo=anthropic)
 
+<!-- showcase:banner:start -->
+> 🧭 Part of **Abdul Raqeeb Khatri's portfolio**: [📂 Hub](https://github.com/Ark310/portfolio) · [🌐 Site](https://ark310.github.io) · [💼 Experience](https://github.com/Ark310/experience)
+<!-- showcase:banner:end -->
+
 ## Overview
 
 The company's people directory effectively lives in the support portal: every staff
@@ -21,6 +25,20 @@ Mailing List Builder reads the portal roster (read-only), keeps a local copy, an
 define a list as a **rule plus exceptions**: a department filter and search, plus the
 people you deliberately ticked in or out. Re-run it after a hire and the new person is
 picked up automatically, while the people you excluded stay excluded.
+
+<!-- showcase:why-impact:start -->
+## 💡 Why I Built It
+
+Internal mailing lists were kept by hand and drifted every time someone joined or left.
+
+## 📈 Impact
+
+- Lists are rules plus deliberate exceptions, so a new hire is picked up automatically on the next run.
+- The first department crawl took 145 seconds instead of the estimated 8 to 10 minutes.
+- Guards against silent mistakes: addresses without an @ are blanked, and filters can't quietly narrow who gets mailed.
+
+`145 tests` · `76-person roster` · `145 s crawl`
+<!-- showcase:why-impact:end -->
 
 ## Features
 
@@ -159,6 +177,14 @@ must never be automated away (for example, no hidden exclusion list).
 ## License
 
 [MIT](LICENSE) © 2026 Abdul Raqeeb Khatri
+
+<!-- showcase:footer:start -->
+---
+
+<p align="center"><a href="https://github.com/Ark310/portfolio">← Back to the portfolio hub</a> · <a href="https://ark310.github.io">Interactive site</a> · <a href="https://github.com/Ark310/experience">Experience</a></p>
+
+**Related projects:** [Report Downloader](https://github.com/Ark310/report-downloader) · [Incident Report Scraper](https://github.com/Ark310/incident-report-scraper) · [Portal Account De-Activator](https://github.com/Ark310/portal-account-deactivator)
+<!-- showcase:footer:end -->
 
 ## Author
 
